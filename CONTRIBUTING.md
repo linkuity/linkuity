@@ -82,7 +82,7 @@ engine and [`docs/tutorials/`](docs/tutorials/) for hands-on guides.
 
 ### Pull requests
 
-1. Fork the repository and create a topic branch off `develop`.
+1. Fork the repository and create a topic branch off `main`.
 2. Keep changes focused; one logical change per pull request.
 3. Add or update tests for any behavior change. New features and bug fixes
    should come with tests.
@@ -93,7 +93,7 @@ engine and [`docs/tutorials/`](docs/tutorials/) for hands-on guides.
 5. Match the style of the surrounding code. Keep comment density and naming
    idiomatic to the file you are editing.
 6. Update relevant documentation (`README.md`, `docs/`) when behavior changes.
-7. Open the pull request against `develop` and describe what changed and why.
+7. Open the pull request against `main` and describe what changed and why.
    Confirm your CLA is signed.
 
 ### Commit and PR hygiene

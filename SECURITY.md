@@ -7,7 +7,7 @@ the security of the project and of the data our users entrust to it seriously.
 ## Supported Versions
 
 Linkuity is currently in **beta** (pre-1.0). Security fixes are applied to the
-latest release on the `develop` branch. There is no long-term-support branch
+latest release on the `main` branch. There is no long-term-support branch
 yet; beta users should track the latest release.
 
 ## Reporting a Vulnerability
