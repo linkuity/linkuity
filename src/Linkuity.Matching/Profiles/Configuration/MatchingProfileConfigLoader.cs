@@ -214,6 +214,59 @@ public sealed class MatchingProfileConfigLoader
                 $"for scoringStrategy '{scoring}' on the {scale} scale. {ReasonOf(ex)}");
         }
 
+        // F56. A field declared Exclusive vetoes a merge outright and cannot be outvoted, so a
+        // profile that declares it in a way that cannot work is refused here rather than warned
+        // about at match time. The failure this prevents is a veto that silently never fires —
+        // a customer believing their national-ID column protects them when nothing reads it.
+        foreach (var exclusiveField in fields.Where(f => f.Roles.HasFlag(FieldRole.Exclusive)))
+        {
+            // A field that produces no similarity signal can never veto anything.
+            if (!exclusiveField.Roles.HasFlag(FieldRole.Matchable))
+                throw new MatchingProfileConfigException(
+                    $"Matching profile '{source}' field '{exclusiveField.Name}' is Exclusive but not " +
+                    "Matchable. An exclusive field vetoes a merge when the two values differ, which " +
+                    "requires a similarity signal, which requires the Matchable role.");
+
+            // Only evaluators whose top score means EQUAL, not merely similar. The failure runs
+            // both ways, which is why this is a refusal rather than a warning: fuzzy scores
+            // "John Smith" against "Smith John" at 0.99 or better although the values differ, so
+            // a veto built on it stays silent on a genuine contradiction; it also returns 0.88
+            // for AB123456 against AB123457, so it fires on a near-miss. A null evaluator
+            // defaults to "exact" in WeightedFieldSimilarityStrategy, so it must be resolved
+            // before checking or a valid profile would be refused.
+            var exclusiveEvaluator = exclusiveField.SimilarityEvaluator ?? "exact";
+            if (exclusiveEvaluator is not ("exact" or "date" or "numeric"))
+                throw new MatchingProfileConfigException(
+                    $"Matching profile '{source}' field '{exclusiveField.Name}' is Exclusive but uses " +
+                    $"similarityEvaluator '{exclusiveEvaluator}'. An exclusive field must be compared " +
+                    "for equality, not similarity: only 'exact', 'date' and 'numeric' return 1.0 " +
+                    "exactly when two values are the same value. A text-similarity evaluator would " +
+                    "both miss real contradictions and fire on near-misses.");
+
+            // DefaultSimilarityStrategy emits whole-record aggregates and structurally cannot
+            // carry a per-field contradiction, so the veto could never fire.
+            var produced = registry.Similarity[similarity].Produces;
+            if (produced != SignalShape.PerField)
+                throw new MatchingProfileConfigException(
+                    $"Matching profile '{source}' field '{exclusiveField.Name}' is Exclusive but " +
+                    $"similarityStrategy '{similarity}' emits {produced} signals. An exclusive field " +
+                    "needs a per-field signal to compare against; with aggregate signals the veto " +
+                    "could never fire.");
+
+            // A field named by a comparison produces no signal of its own — the comparison emits
+            // one for the whole group, which is what makes its "one fact, one contribution" rule
+            // true rather than aspirational. The veto resolves signals by field name and would
+            // find none.
+            var consuming = comparisons.FirstOrDefault(
+                c => c.Fields.Any(m => string.Equals(m, exclusiveField.Name, StringComparison.OrdinalIgnoreCase)));
+            if (consuming is not null)
+                throw new MatchingProfileConfigException(
+                    $"Matching profile '{source}' field '{exclusiveField.Name}' is Exclusive but is " +
+                    $"named by comparison '{consuming.Name}'. A field inside a comparison produces no " +
+                    "signal of its own — the comparison emits one signal for the whole group — so the " +
+                    "veto would never fire. Take it out of the comparison, or drop the Exclusive role.");
+        }
+
         // The memo's acceptance criterion, enforced by the system rather than remembered by us:
         // a single rare descriptive agreement must not on its own exceed the merge threshold.
         // Load-time rather than a test, because a test only protects the profiles we ship.

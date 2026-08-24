@@ -58,6 +58,29 @@ public sealed class MatchingEngine : IMatchingEngine
         foreach (var candidate in candidates)
         {
             var signals = similarity.Evaluate(resolved, candidate, profile);
+
+            // F56. A pair that disagrees on a field declared Exclusive is two different
+            // entities, and no accumulation of similarity may overturn that — so it never
+            // becomes a candidate, whatever it would otherwise have scored.
+            //
+            // Applied here, before the score is consumed, rather than expressed as a score
+            // adjustment. The identifier floor forces an exact identifier match to 0.98
+            // regardless of the weighted mean, and that floor carries almost every merge in
+            // the shipped samples; a veto expressed as a number would lose to it. Suppressing
+            // the candidate also covers the batch and durable paths without either changing,
+            // because both consume this method's output.
+            if (ContradictionCheck.FirstContradiction(signals, profile) is { } contradicted)
+            {
+                // Still reported when the caller asked for every comparison, scored 0, so
+                // cohesion counting sees a comparison that did not agree rather than one that
+                // never happened. It cannot become an edge: nothing reaches an edge from here
+                // except through the `scored` list.
+                all?.Add(new ScoredCandidate(candidate, 0, [
+                    new ScoreContribution($"exclusive:{contradicted}", 0, 0, 0)
+                ]));
+                continue;
+            }
+
             var score = scoring.Score(signals, profile);
             if (score.FinalScore >= profile.ReviewThreshold)
             {

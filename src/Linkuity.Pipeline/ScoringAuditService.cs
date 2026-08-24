@@ -113,7 +113,12 @@ public sealed class ScoringAuditService
         ScoredPair Score(string left, string right, bool reachable, bool? isTrue)
         {
             var signals = similarity.Evaluate(bySource[left], bySource[right], profile);
-            var result = scoring.Score(signals, profile);
+            // F56. A pair the engine will veto must not be reported here as scoring into a
+            // merge band, or the audit describes behaviour the engine does not have. Zero
+            // rather than the weighted score, matching what the engine does with such a pair.
+            var result = ContradictionCheck.FirstContradiction(signals, profile) is not null
+                ? new ScoreResult(0, [])
+                : scoring.Score(signals, profile);
             // Signal PRESENCE stopped meaning "a comparison happened" once outcomes arrived: the
             // similarity strategy now emits one signal per matchable field even when neither side
             // populates it. Count > 0 would be permanently true for any profile with matchable

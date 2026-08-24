@@ -428,6 +428,18 @@ public sealed class CorpusAuditService
                      || reverseSignals.Any(s => s.Outcome == ComparisonOutcome.Compared);
         if (!comparable) { floorLifted = false; return 0; }
 
+        // F56. This service is the F38/F39 falsifier: it reports which pairs the engine
+        // would merge. A veto it did not honour would make it report merges that can never
+        // happen — worse than not auditing at all, because the report would look like
+        // evidence. Checked in both directions for the same reason the score is: the
+        // evaluators are assumed symmetric, and nothing here relies on that assumption.
+        if (ContradictionCheck.FirstContradiction(forwardSignals, profile) is not null
+            || ContradictionCheck.FirstContradiction(reverseSignals, profile) is not null)
+        {
+            floorLifted = false;
+            return 0;
+        }
+
         var forward = scoring.Score(forwardSignals, profile);
         var reverse = scoring.Score(reverseSignals, profile);
         var best = forward.FinalScore >= reverse.FinalScore ? forward : reverse;
