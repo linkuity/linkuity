@@ -22,8 +22,7 @@ public sealed class LocalBatchRunnerBackendTests : IAsyncLifetime
         if (!DockerProbe.IsAvailable())
             return;
 
-        _pg = new PostgreSqlBuilder()
-            .WithImage("postgres:16-alpine")
+        _pg = new PostgreSqlBuilder("postgres:16-alpine")
             .Build();
         await _pg.StartAsync();
     }

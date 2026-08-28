@@ -34,8 +34,7 @@ public sealed class SharedPostgresContainer : IAsyncLifetime
         if (!DockerProbe.IsAvailable())
             return;
 
-        _container = new PostgreSqlBuilder()
-            .WithImage("postgres:16-alpine")
+        _container = new PostgreSqlBuilder("postgres:16-alpine")
             .Build();
 
         await _container.StartAsync();

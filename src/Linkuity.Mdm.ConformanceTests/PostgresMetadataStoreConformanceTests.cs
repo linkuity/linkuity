@@ -40,8 +40,7 @@ public sealed class PostgresContainerFixture : IAsyncLifetime
         if (!DockerProbe.IsAvailable())
             return; // No external instance and no Docker — tests will Skip.IfNot themselves.
 
-        _container = new PostgreSqlBuilder()
-            .WithImage("postgres:16-alpine")
+        _container = new PostgreSqlBuilder("postgres:16-alpine")
             .Build();
 
         await _container.StartAsync();

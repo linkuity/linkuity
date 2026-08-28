@@ -1,4 +1,4 @@
-<Project Sdk="Aspire.AppHost.Sdk/13.2.4">
+<Project Sdk="Aspire.AppHost.Sdk/13.5.3">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -6,10 +6,18 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <UserSecretsId>9cf784b0-9989-4dd1-8296-a67fc1c6eed7</UserSecretsId>
+
+    <!-- ASPIRE010 (new in Aspire 13.5) warns that this host runs without the
+         Aspire CLI bundle. That is deliberate: the AppHost is launched with
+         `dotnet run` targeting this project (see docs/azure-local-stack.md), not
+         the `aspire` CLI, so the bundle's features are not used and
+         AspireUseCliBundle stays false. Suppress the advisory so the
+         warnaserror CI build (ci.yml) does not fail on it. -->
+    <NoWarn>$(NoWarn);ASPIRE010</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Aspire.Hosting.Azure.Storage" Version="13.2.4" />
+    <PackageReference Include="Aspire.Hosting.Azure.Storage" Version="13.5.3" />
   </ItemGroup>
 
   <ItemGroup>
