@@ -365,6 +365,10 @@ public sealed class LocalBatchRunnerPersistBatchTests : IDisposable
 
         Assert.Equal(0, exitCode);
         Assert.Contains("Records corrected: 1", output.ToString());
+        // The other half of the same fix: a corrected record is reported as corrected and must
+        // not ALSO be counted as added. Asserted here at the printed line, because the counter
+        // being right underneath it does not prove the CLI prints the right one.
+        Assert.Contains("Records added: 0", output.ToString());
     }
 
     public void Dispose()
