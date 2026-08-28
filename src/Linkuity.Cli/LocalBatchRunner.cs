@@ -377,12 +377,12 @@ public sealed class LocalBatchRunner
             var records = ReadRecords(inputPath, projectId, sourceId, batchId, now);
             var result = await store.SaveIncrementalIngestAsync(
                 new IncrementalIngestRequest(projectId, sourceId, batchId, records, autoThreshold, reviewThreshold), ct);
-            PrintIngestResult(result.RecordsAdded, result.AutoMatches, result.ReviewTasks, result.SingletonClusters, result.GoldenRecordVersionsCreated, result.RecordsCorrected);
+            PrintIngestResult(result.RecordsAdded, result.AutoMatches, result.ReviewTasks, result.SingletonClusters, result.GoldenRecordVersionsCreated, result.RecordsCorrected, result.ExclusivityViolations);
             return 0;
         }
 
         var rows = ReadRawRows(inputPath);
-        int added = 0, auto = 0, reviews = 0, singletons = 0, versions = 0, corrected = 0, batches = 0;
+        int added = 0, auto = 0, reviews = 0, singletons = 0, versions = 0, corrected = 0, violations = 0, batches = 0;
         for (var offset = 0; offset < rows.Count; offset += batchSize.Value)
         {
             var chunk = rows.Skip(offset).Take(batchSize.Value).ToList();
@@ -392,15 +392,15 @@ public sealed class LocalBatchRunner
                 new IncrementalIngestRequest(projectId, sourceId, batch.Id, records, autoThreshold, reviewThreshold), ct);
             added += result.RecordsAdded; auto += result.AutoMatches; reviews += result.ReviewTasks;
             singletons += result.SingletonClusters; versions += result.GoldenRecordVersionsCreated;
-            corrected += result.RecordsCorrected; batches++;
+            corrected += result.RecordsCorrected; violations += result.ExclusivityViolations; batches++;
         }
 
         Console.WriteLine($"Batches ingested: {batches}");
-        PrintIngestResult(added, auto, reviews, singletons, versions, corrected);
+        PrintIngestResult(added, auto, reviews, singletons, versions, corrected, violations);
         return 0;
     }
 
-    private static void PrintIngestResult(int added, int auto, int reviews, int singletons, int versions, int corrected)
+    private static void PrintIngestResult(int added, int auto, int reviews, int singletons, int versions, int corrected, int exclusivityViolations)
     {
         Console.WriteLine($"Records added: {added}");
         Console.WriteLine($"Auto matches: {auto}");
@@ -408,6 +408,13 @@ public sealed class LocalBatchRunner
         Console.WriteLine($"Singleton clusters: {singletons}");
         Console.WriteLine($"Golden versions created: {versions}");
         Console.WriteLine($"Records corrected: {corrected}");
+        // F56. Nothing in the product reads the violations table, so this print is the only place
+        // a violating grouping meets a person. Unconditional, including the zero, like every
+        // counter above it: a line that appears only on failure cannot distinguish a clean ingest
+        // from a check that never ran. Summed across chunks on the batched path, matching the
+        // other counters -- a violation is per materialized cluster, so two chunks touching two
+        // different violating clusters is legitimately two.
+        Console.WriteLine($"Exclusivity violations: {exclusivityViolations}");
     }
 
     private static async Task<int> DeleteRecordsCommandAsync(IMetadataStore store, IReadOnlyDictionary<string, string> options, CancellationToken ct)

@@ -252,11 +252,32 @@ public sealed class CorpusAuditService
             unlabeledEndpointPairs += (long)labeled * (size - labeled) + Choose2(size - labeled);
         }
 
+        // F56. Counted over the SAME roots array the sizes above come from, so this reports
+        // the clusters the audit actually predicts rather than a separately-derived set.
+        // Skipped entirely when the profile declares no exclusive field, which is every
+        // shipped profile today -- the grouping walk below is not free at corpus scale.
+        var exclusivityViolations = 0;
+        if (profile.Fields.Any(f => f.Roles.HasFlag(FieldRole.Exclusive)))
+        {
+            var evaluators = MatchingDefaults.CreateRegistry().Evaluators;
+            var byRoot = new Dictionary<int, List<EntityRecord>>();
+            for (var i = 0; i < roots.Length; i++)
+            {
+                if (!byRoot.TryGetValue(roots[i], out var bucket))
+                    byRoot[roots[i]] = bucket = [];
+                bucket.Add(normalized[i]);
+            }
+
+            exclusivityViolations = byRoot.Values
+                .Count(members => ClusterExclusivityCheck.Violations(members, profile, evaluators).Count > 0);
+        }
+
         var summary = new CorpusAuditClusterSummary(
             clusterSizes.Count,
             clusterSizes.Count == 0 ? 0 : clusterSizes.Values.Max(),
             clusterSizes.Values.Count(v => v > 1),
-            clusterSizes.Values.Count(v => v == 1));
+            clusterSizes.Values.Count(v => v == 1),
+            exclusivityViolations);
 
         var overMerge = BuildOverMergeAudit(clusterSizes.Values, summary.LargestClusterSize, byLabel);
 

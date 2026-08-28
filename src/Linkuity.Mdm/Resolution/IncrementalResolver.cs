@@ -508,8 +508,11 @@ public sealed class IncrementalResolver
         mutations.ReviewTasksToInsert.AddRange(ws.ReviewTasks);
         mutations.MergeEventsToInsert.AddRange(ws.ClusterMergeEvents);
         mutations.DissolutionEventsToInsert.AddRange(ws.ClusterDissolutionEvents);
+        mutations.ExclusivityViolationsToInsert.AddRange(ws.ClusterExclusivityViolations);
 
-        var result = new IncrementalIngestResult(incomingRecords.Count, autoMatches, reviewTasks, singletonClusters, versionsCreated);
+        var result = new IncrementalIngestResult(
+            incomingRecords.Count, autoMatches, reviewTasks, singletonClusters, versionsCreated,
+            ExclusivityViolations: ws.ClusterExclusivityViolations.Count);
         return (result, mutations);
     }
 
@@ -812,6 +815,7 @@ public sealed class IncrementalResolver
             };
             ws.Clusters.Add(cluster);
             AssignComponentToCluster(cluster.Id, component, incomingIds, clusterByRecord, affectedClusterIds);
+            RecordExclusivityViolations(ws, request, profile, cluster.Id, now);
             return component.Count == 1 ? 1 : 0;
         }
 
@@ -821,12 +825,62 @@ public sealed class IncrementalResolver
             var members = target.MemberEntityRecordIds.Concat(component).Distinct().ToList();
             ReplaceCluster(ws, target, members, target.ComparisonsInside, target.AgreementsInside);
             AssignComponentToCluster(target.Id, component, incomingIds, clusterByRecord, affectedClusterIds);
+            RecordExclusivityViolations(ws, request, profile, target.Id, now);
             return 0;
         }
 
         var survivorId = MergeClusters(ws, request, existingClusters, component, edges, now);
         AssignComponentToCluster(survivorId, component, incomingIds, clusterByRecord, affectedClusterIds);
+        RecordExclusivityViolations(ws, request, profile, survivorId, now);
         return 0;
+    }
+
+    /// <summary>
+    /// F56. Records a violation for each exclusive field on which the just-materialized
+    /// cluster holds more than one populated value.
+    ///
+    /// Reads the member list off the CLUSTER, not off `component`. In two of the three
+    /// accepted branches the cluster also contains members from earlier batches that the
+    /// component does not, and a conflict spanning batches is exactly the case this exists
+    /// for -- checking the component would silently find nothing.
+    ///
+    /// Not called on the dissolved path: a component the merge policy refused has no cluster
+    /// to report against, and its members become singletons, which cannot conflict.
+    /// </summary>
+    private void RecordExclusivityViolations(
+        ResolutionWorkingSet ws,
+        IncrementalIngestRequest request,
+        MatchingProfile profile,
+        Guid clusterId,
+        DateTimeOffset now)
+    {
+        // Cheap exit before any lookup: almost every profile declares no exclusive field,
+        // and this runs once per materialized cluster per ingest.
+        if (!profile.Fields.Any(f => f.Roles.HasFlag(FieldRole.Exclusive)))
+            return;
+
+        var cluster = ws.Clusters.LastOrDefault(c => c.Id == clusterId);
+        if (cluster is null || cluster.MemberEntityRecordIds.Count < 2)
+            return;
+
+        var memberIds = cluster.MemberEntityRecordIds.ToHashSet();
+        var members = ws.EntityRecords
+            .Where(r => r.ProjectId == request.ProjectId && memberIds.Contains(r.Id))
+            .ToList();
+
+        foreach (var fieldName in _engine.ExclusivityViolations(members, profile))
+        {
+            ws.ClusterExclusivityViolations.Add(new ClusterExclusivityViolation
+            {
+                Id = Guid.NewGuid(),
+                ProjectId = request.ProjectId,
+                ClusterId = clusterId,
+                MemberEntityRecordIds = cluster.MemberEntityRecordIds,
+                FieldName = fieldName,
+                IngestBatchId = request.IngestBatchId,
+                CreatedAt = now
+            });
+        }
     }
 
     private static void AssignComponentToCluster(

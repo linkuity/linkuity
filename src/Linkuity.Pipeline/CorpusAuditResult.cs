@@ -63,7 +63,19 @@ public sealed record TruePairOutcome(
 
 /// <summary>Distinct predicted clusters — "golden records" in showcase vocabulary.</summary>
 public sealed record CorpusAuditClusterSummary(
-    int GoldenRecordCount, int LargestClusterSize, int UnifiedClusterCount, int SingletonCount);
+    int GoldenRecordCount, int LargestClusterSize, int UnifiedClusterCount, int SingletonCount,
+
+    /// <summary>
+    /// F56. Clusters holding more than one populated value in a field declared exclusive.
+    /// Zero for every profile that declares no exclusive field, which is all of them today.
+    ///
+    /// This is the pre-production half of the same signal the ingest result carries: the
+    /// corpus audit is the falsifier run against GLEIF and SEC before a matching change is
+    /// trusted, so a profile change that starts bridging contradictory records shows up here
+    /// rather than on a customer's data. Optional and last so existing construction sites
+    /// compile unchanged.
+    /// </summary>
+    int ExclusivityViolationCount = 0);
 
 /// <summary>
 /// The over-merge invariant: no engine cluster should ever exceed the ORACLE, the largest true

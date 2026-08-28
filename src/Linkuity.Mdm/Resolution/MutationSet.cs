@@ -23,6 +23,12 @@ public sealed class MutationSet
     // A component the merge policy refused. The audit trail for why a cluster did not form (or
     // did not survive re-evaluation) — see ClusterDissolutionEvent.
     public List<ClusterDissolutionEvent> DissolutionEventsToInsert { get; } = [];
+
+    // F56. Clusters that hold more than one populated value in a field declared exclusive.
+    // Distinct from DissolutionEventsToInsert: these clusters were NOT dissolved -- they
+    // still exist and are still published. There is no correct edge to drop, so the outcome
+    // is a record rather than an action.
+    public List<ClusterExclusivityViolation> ExclusivityViolationsToInsert { get; } = [];
     public List<RecordCorrectedEvent> CorrectionEventsToInsert { get; } = [];
     public List<RecordDeletedEvent> DeletionEventsToInsert { get; } = [];
 }

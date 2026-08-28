@@ -129,6 +129,15 @@ public sealed class MatchingEngine : IMatchingEngine
         return keys.Order(StringComparer.OrdinalIgnoreCase).ToList();
     }
 
+    /// <inheritdoc />
+    public IReadOnlyList<string> ExclusivityViolations(
+        IReadOnlyList<EntityRecord> members, MatchingProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(members);
+        ArgumentNullException.ThrowIfNull(profile);
+        return ClusterExclusivityCheck.Violations(members, profile, _registry.Evaluators);
+    }
+
     public EntityRecord PrepareForStorage(EntityRecord record, MatchingProfile profile)
     {
         ArgumentNullException.ThrowIfNull(record);

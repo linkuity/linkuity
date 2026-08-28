@@ -263,6 +263,7 @@ Review tasks: 0
 Singleton clusters: 5
 Golden versions created: 5
 Records corrected: 0
+Exclusivity violations: 0
 ```
 
 Because the project was empty, there was nothing for these five records to match against. Each
@@ -323,6 +324,7 @@ Review tasks: 0
 Singleton clusters: 2
 Golden versions created: 5
 Records corrected: 0
+Exclusivity violations: 0
 ```
 
 Here's what happened:
@@ -400,6 +402,7 @@ Review tasks: 1
 Singleton clusters: 2
 Golden versions created: 4
 Records corrected: 0
+Exclusivity violations: 0
 ```
 
 Here's the important part:

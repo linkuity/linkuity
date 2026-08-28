@@ -70,6 +70,9 @@ internal sealed class PostgresMutationApplier(NpgsqlConnection conn, NpgsqlTrans
 
         foreach (var evt in m.DissolutionEventsToInsert)
             await InsertClusterDissolutionEventAsync(evt, ct);
+
+        foreach (var violation in m.ExclusivityViolationsToInsert)
+            await InsertClusterExclusivityViolationAsync(violation, ct);
     }
 
     /// <summary>Max VALUES tuples per multi-row INSERT. Keeps total bound parameters well under
@@ -503,6 +506,33 @@ internal sealed class PostgresMutationApplier(NpgsqlConnection conn, NpgsqlTrans
         cmd.Parameters.AddWithValue("breakdown", JsonSerializer.Serialize(evt.Breakdown, JsonOpts));
         cmd.Parameters.AddWithValue("ingestBatchId", evt.IngestBatchId);
         cmd.Parameters.AddWithValue("createdAt", evt.CreatedAt.UtcDateTime);
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    /// <summary>
+    /// F56. A cluster that holds more than one populated value in a field declared exclusive.
+    /// Follows InsertClusterDissolutionEventAsync's shape exactly; the conflicting VALUES are
+    /// deliberately absent, being customer data that an audit row is not the place to copy.
+    /// </summary>
+    private async Task InsertClusterExclusivityViolationAsync(ClusterExclusivityViolation violation, CancellationToken ct)
+    {
+        await using var cmd = new NpgsqlCommand(
+            """
+            INSERT INTO cluster_exclusivity_violations
+                (id, project_id, cluster_id, member_entity_record_ids,
+                 field_name, ingest_batch_id, created_at)
+            VALUES
+                (@id, @projectId, @clusterId, @memberIds,
+                 @fieldName, @ingestBatchId, @createdAt)
+            """, conn, tx);
+        cmd.Parameters.AddWithValue("id", violation.Id);
+        cmd.Parameters.AddWithValue("projectId", violation.ProjectId);
+        cmd.Parameters.AddWithValue("clusterId", violation.ClusterId);
+        cmd.Parameters.Add(new NpgsqlParameter("memberIds", NpgsqlDbType.Array | NpgsqlDbType.Uuid)
+            { Value = violation.MemberEntityRecordIds.ToArray() });
+        cmd.Parameters.AddWithValue("fieldName", violation.FieldName);
+        cmd.Parameters.AddWithValue("ingestBatchId", violation.IngestBatchId);
+        cmd.Parameters.AddWithValue("createdAt", violation.CreatedAt.UtcDateTime);
         await cmd.ExecuteNonQueryAsync(ct);
     }
 

@@ -41,4 +41,18 @@ public interface IMatchingEngine
     /// at all. That is a retrieval failure, and no amount of scoring work can recover it.
     /// </summary>
     EntityRecord PrepareForStorage(EntityRecord record, MatchingProfile profile);
+
+    /// <summary>
+    /// F56. The exclusive fields on which a finished grouping holds more than one populated
+    /// value — meaning it contains records that are, by the customer's own declaration,
+    /// different entities. Empty when the grouping is consistent.
+    ///
+    /// On the engine rather than called directly because the comparison must go through each
+    /// field's own evaluator, and the engine is what holds the evaluator registry. Callers in
+    /// the durable path have an IMatchingEngine and no registry; giving them one would mean
+    /// changing every construction site to fix an access problem the engine has already
+    /// solved for blocking keys, storage preparation and score scale.
+    /// </summary>
+    IReadOnlyList<string> ExclusivityViolations(
+        IReadOnlyList<EntityRecord> members, MatchingProfile profile);
 }

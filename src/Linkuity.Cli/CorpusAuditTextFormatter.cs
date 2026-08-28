@@ -65,6 +65,12 @@ public static class CorpusAuditTextFormatter
             $"unified {result.ClusterSummary.UnifiedClusterCount:N0}   " +
             $"singletons {result.ClusterSummary.SingletonCount:N0}   " +
             $"largest cluster {result.ClusterSummary.LargestClusterSize:N0}");
+        // F56. Printed unconditionally, including the zero: this is the falsifier's report, and a
+        // line that appears only on failure leaves the reader unable to tell a clean run from one
+        // where the check never ran. Zero is also the honest answer for every profile that
+        // declares no exclusive field, which is all of them today.
+        sb.AppendLine(CultureInfo.InvariantCulture,
+            $"exclusivity violations {result.ClusterSummary.ExclusivityViolationCount:N0}");
         sb.AppendLine();
 
         // Over-merge oracle: the largest true entity size FOUND IN THIS RUN'S OWN GROUND TRUTH,

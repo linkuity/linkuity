@@ -446,6 +446,7 @@ public sealed class FileMetadataStore : IMetadataStore
         db.ReviewTasks.AddRange(m.ReviewTasksToInsert);
         db.ClusterMergeEvents.AddRange(m.MergeEventsToInsert);
         db.ClusterDissolutionEvents.AddRange(m.DissolutionEventsToInsert);
+        db.ClusterExclusivityViolations.AddRange(m.ExclusivityViolationsToInsert);
         db.RecordCorrectedEvents.AddRange(m.CorrectionEventsToInsert);
         db.RecordDeletedEvents.AddRange(m.DeletionEventsToInsert);
     }
