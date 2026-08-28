@@ -1,6 +1,6 @@
 {
   "name": "product-360",
-  "description": "Product MDM resolved end to end by a configuration-only matching profile using profile-declared FieldRole.Identifier fields (SKU and GTIN). Showcases SKU/GTIN as strong identifiers and same-name/different-identifier disambiguation.",
+  "description": "Product MDM resolved end to end by a configuration-only matching profile. GTIN is declared both Identifier and Exclusive (F56): same GTIN merges, different GTIN vetoes the merge outright. Showcases SKU as a non-exclusive identifier (a region-variant SKU still merges on a shared GTIN) against GTIN as an exclusive one (same SKU but a different GTIN is held apart as a different product).",
   "steps": [
     { "command": "project create",
       "args": { "name": "Product 360", "content-type": "product" },
@@ -23,11 +23,11 @@
     { "command": "ingest-incremental",
       "args": { "project-id": "{projectId}", "source-id": "{sourceId}", "batch-id": "{skuBatchId}",
                 "input": "data/same-sku.csv", "profiles": "product.profile.json" },
-      "assert": { "stdout": { "Auto matches": "1" } } },
+      "assert": { "stdout": { "Auto matches": "0", "Singleton clusters": "1", "Exclusivity violations": "0" } } },
     { "command": "cluster list",
       "args": { "project-id": "{projectId}" },
       "assert": { "rows": [ { "where": { "member_ids~": "shop-010" },
-                              "expect": { "record_count": "2" } } ] } },
+                              "expect": { "record_count": "1" } } ] } },
 
     { "command": "batch create",
       "args": { "project-id": "{projectId}", "source-id": "{sourceId}", "record-count": "1" },
@@ -35,11 +35,11 @@
     { "command": "ingest-incremental",
       "args": { "project-id": "{projectId}", "source-id": "{sourceId}", "batch-id": "{gtinBatchId}",
                 "input": "data/gtin-match.csv", "profiles": "product.profile.json" },
-      "assert": { "stdout": { "Auto matches": "1" } } },
+      "assert": { "stdout": { "Auto matches": "1", "Exclusivity violations": "0" } } },
     { "command": "cluster list",
       "args": { "project-id": "{projectId}" },
       "assert": { "rows": [ { "where": { "member_ids~": "supp-020" },
-                              "expect": { "record_count": "3" } } ] } },
+                              "expect": { "record_count": "2" } } ] } },
 
     { "command": "batch create",
       "args": { "project-id": "{projectId}", "source-id": "{sourceId}", "record-count": "1" },

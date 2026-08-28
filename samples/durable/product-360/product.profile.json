@@ -3,7 +3,7 @@
   "fields": [
     { "name": "source",       "semanticType": "SourceIdentifier", "roles": [] },
     { "name": "sku",          "semanticType": "Sku",          "roles": ["Searchable","Matchable","Blocking","Identifier"], "similarityEvaluator": "exact", "weight": 3.0 },
-    { "name": "gtin",         "semanticType": "Gtin",         "roles": ["Matchable","Blocking","Identifier"],              "similarityEvaluator": "exact", "weight": 3.0 },
+    { "name": "gtin",         "semanticType": "Gtin",         "roles": ["Matchable","Blocking","Identifier","Exclusive"], "similarityEvaluator": "exact", "weight": 3.0 },
     { "name": "product_name", "semanticType": "ProductName",  "roles": ["Searchable","Matchable","Blocking"],              "similarityEvaluator": "fuzzy", "weight": 2.0 },
     { "name": "brand",        "semanticType": "OrganizationName", "roles": ["Searchable","Matchable"],                     "similarityEvaluator": "fuzzy", "weight": 1.0 }
   ],

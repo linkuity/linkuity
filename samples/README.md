@@ -19,7 +19,7 @@ There are two kinds:
 | Sample | Kind | What it shows |
 |--------|------|---------------|
 | [people-multi-source](people-multi-source/README.md) | flat | 28 rows → 10 golden records. Source-priority merging across a range of cluster shapes — the main teaching example. |
-| [people-phone-noise](people-phone-noise/README.md) | flat | Declaring a field but excluding it from matching (empty `roles: []`), for when phone numbers are unreliable for identity (shared landlines, recycled numbers). |
+| [people-phone-noise](people-phone-noise/README.md) | flat | Declaring a field **exclusive** (F56): a shared, unreliable phone stays on as an identifier, but two brothers who disagree on `date_of_birth` are vetoed from merging — the precise fix for a shared identifier, not the blunt one of switching phone off. |
 | [organizations-multi-source](organizations-multi-source/README.md) | flat | Multi-source merge mechanics on org data — legal-suffix variation, article/prefix name noise, and the `organization_name` / `domain_name` semantic types. |
 | [organizations-name-noise](organizations-name-noise/README.md) | flat | Org name-noise corner cases: ampersand variants (`A & B` vs `A and B`) and disambiguating same-named firms by `domain_name`. |
 | [location](location/README.md) | flat | A **non-built-in** taxonomy (`contentType: "location"`), composed entirely from existing semantic types — proves custom taxonomies are a config-only change, no code. |

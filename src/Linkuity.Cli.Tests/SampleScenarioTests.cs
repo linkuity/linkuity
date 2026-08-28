@@ -77,21 +77,28 @@ public sealed class SampleScenarioTests : IDisposable
     }
 
     [Fact]
-    public async Task PhoneNoise_BrothersStaySeparateWhenPhoneExcluded()
+    public async Task PhoneNoise_BrothersStaySeparateWithBirthdayExclusive()
     {
-        // Production config for this sample excludes phone from matching.
+        // Production config: phone is ON (a shared household landline that on its own would floor
+        // the brothers to a merge), but date_of_birth is declared Exclusive — so their differing
+        // birthdays veto the merge. This is the precise F56 fix: it keeps phone's evidence instead
+        // of throwing it away, and stays correct. Emma/Frank/Iris still merge (they share a birthday).
         var clusters = await RunSampleAsync("people-phone-noise");
         Assert.True(SeparateClusters(clusters, "crm-001", "crm-002"),
-            "With phone excluded, the brothers must stay as separate golden records.");
+            "With birthday exclusive, the brothers' differing DOB vetoes the merge even with phone on.");
+        Assert.True(SameCluster(clusters, "crm-010", "mkt-011"),
+            "Legitimate duplicates that agree on birthday must still merge with phone on.");
     }
 
     [Fact]
-    public async Task PhoneNoise_BrothersMergeWhenPhoneIncluded()
+    public async Task PhoneNoise_BrothersMergeWhenBirthdayNotExclusive()
     {
-        // Contrast: give phone matching roles and the brothers false-merge.
-        var clusters = await RunSampleAsync("people-phone-noise", WritePhoneIncludedProfile());
+        // Contrast: remove the Exclusive role from date_of_birth (phone still on) and the shared
+        // household phone floors the brothers to a false merge. This isolates the exclusive
+        // declaration — not phone's roles — as what holds the brothers apart.
+        var clusters = await RunSampleAsync("people-phone-noise", WriteBirthdayNonExclusiveProfile());
         Assert.True(SameCluster(clusters, "crm-001", "crm-002"),
-            "With phone included, the brothers should false-merge into one cluster.");
+            "Without birthday exclusive, the shared phone floors the brothers into one cluster.");
     }
 
     [Fact]
@@ -146,16 +153,19 @@ public sealed class SampleScenarioTests : IDisposable
         Assert.True(SeparateClusters(clusters, "crm-001", "mkt-002"));
     }
 
-    private string WritePhoneIncludedProfile()
+    // Derives the contrast profile by removing only the Exclusive role from date_of_birth,
+    // leaving phone on. The literal targets date_of_birth alone (phone's roles carry no
+    // Exclusive), so the Replace cannot touch another field.
+    private string WriteBirthdayNonExclusiveProfile()
     {
         var root = RepoRoot();
         var original = File.ReadAllText(Path.Combine(root, "samples", "people-phone-noise", "people-phone-noise.profile.json"));
         var modified = original.Replace(
-            "{ \"name\": \"phone\",         \"semanticType\": \"Phone\",            \"roles\": [] }",
-            "{ \"name\": \"phone\", \"semanticType\": \"Phone\", \"roles\": [\"Matchable\",\"Blocking\",\"Identifier\"], \"similarityEvaluator\": \"exact\", \"weight\": 3.0 }");
+            "[\"Matchable\",\"Blocking\",\"Identifier\",\"Exclusive\"]",
+            "[\"Matchable\",\"Blocking\",\"Identifier\"]");
         Assert.NotEqual(original, modified); // guards against a silent no-op Replace
         Directory.CreateDirectory(_work);
-        var path = Path.Combine(_work, "phone-included.profile.json");
+        var path = Path.Combine(_work, "birthday-non-exclusive.profile.json");
         File.WriteAllText(path, modified);
         return path;
     }
