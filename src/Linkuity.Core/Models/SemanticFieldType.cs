@@ -20,5 +20,6 @@ public enum SemanticFieldType
     Region,
     Country,
     Jurisdiction,
-    LegalForm
+    LegalForm,
+    RegistrationNumber
 }

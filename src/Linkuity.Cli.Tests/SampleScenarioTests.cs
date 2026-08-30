@@ -153,6 +153,52 @@ public sealed class SampleScenarioTests : IDisposable
         Assert.True(SeparateClusters(clusters, "crm-001", "mkt-002"));
     }
 
+    [Fact]
+    public async Task OrgExclusivity_UnrelatedTenantsStaySeparateWithRegistrationExclusive()
+    {
+        // Production config: phone is ON (a serviced-office reception line shared by unrelated
+        // tenants, which on its own would floor two different companies to a merge), but
+        // registration_number is declared Exclusive — so their differing registrations veto the
+        // merge. This keeps phone's evidence and stays correct: Acme still merges on its agreeing
+        // registration despite name noise, and Initech merges across two registration formats that
+        // normalize equal.
+        var clusters = await RunSampleAsync("organizations-exclusivity");
+        Assert.True(SeparateClusters(clusters, "crm-001", "crm-002"),
+            "With registration exclusive, two unrelated tenants sharing a reception phone stay apart.");
+        Assert.True(SameCluster(clusters, "crm-010", "mkt-011"),
+            "Legitimate duplicates that agree on registration must still merge, name noise and all.");
+        Assert.True(SameCluster(clusters, "crm-030", "mkt-031"),
+            "Two registration-number formats that normalize equal must merge.");
+    }
+
+    [Fact]
+    public async Task OrgExclusivity_UnrelatedTenantsMergeWhenRegistrationNotExclusive()
+    {
+        // Contrast: remove the Exclusive role from registration_number (phone still on) and the
+        // shared serviced-office reception phone floors the two unrelated tenants to a false merge.
+        // This isolates the exclusive declaration — not phone's roles — as what holds them apart.
+        var clusters = await RunSampleAsync("organizations-exclusivity", WriteRegistrationNonExclusiveProfile());
+        Assert.True(SameCluster(clusters, "crm-001", "crm-002"),
+            "Without registration exclusive, the shared reception phone floors the two tenants into one cluster.");
+    }
+
+    // Derives the contrast profile by removing only the Exclusive role from registration_number,
+    // leaving phone on. The literal targets registration_number alone (no other field carries the
+    // Exclusive role), so the Replace cannot touch another field.
+    private string WriteRegistrationNonExclusiveProfile()
+    {
+        var root = RepoRoot();
+        var original = File.ReadAllText(Path.Combine(root, "samples", "organizations-exclusivity", "organizations-exclusivity.profile.json"));
+        var modified = original.Replace(
+            "[\"Matchable\",\"Blocking\",\"Identifier\",\"Exclusive\"]",
+            "[\"Matchable\",\"Blocking\",\"Identifier\"]");
+        Assert.NotEqual(original, modified); // guards against a silent no-op Replace
+        Directory.CreateDirectory(_work);
+        var path = Path.Combine(_work, "registration-non-exclusive.profile.json");
+        File.WriteAllText(path, modified);
+        return path;
+    }
+
     // Derives the contrast profile by removing only the Exclusive role from date_of_birth,
     // leaving phone on. The literal targets date_of_birth alone (phone's roles carry no
     // Exclusive), so the Replace cannot touch another field.

@@ -27,6 +27,7 @@ public class SemanticFieldTypeTests
     [InlineData(SemanticFieldType.Country,         "\"country\"")]
     [InlineData(SemanticFieldType.Jurisdiction,    "\"jurisdiction\"")]
     [InlineData(SemanticFieldType.LegalForm,       "\"legal_form\"")]
+    [InlineData(SemanticFieldType.RegistrationNumber, "\"registration_number\"")]
     public void Serializes_ToSnakeCaseJsonString(SemanticFieldType type, string expected)
     {
         var json = JsonSerializer.Serialize(type, Options);

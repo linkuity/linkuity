@@ -82,6 +82,13 @@ public static class FieldNormalizer
             SemanticFieldType.City or SemanticFieldType.Region or SemanticFieldType.Country or
                 SemanticFieldType.Jurisdiction or SemanticFieldType.LegalForm
                 => value.Trim().ToUpperInvariant(),
+            // A registration/incorporation number is one value written many ways — "SC-12 3456",
+            // "SC123456", "sc.12.3456" are the same registration. Drop every non-alphanumeric
+            // separator and upper-case so those forms compare equal under an exact evaluator; that
+            // canonicalization is the reason this attribute earns its own type rather than passing
+            // through raw. No check-digit or jurisdiction-aware parsing here — that is a per-scheme
+            // concern this deliberately does not take on.
+            SemanticFieldType.RegistrationNumber => StripToAlphanumericUpper(value),
             // No normalization rule of its own (yet): passed through unchanged, same as before
             // this switch's catch-all was removed, so behaviour is unchanged but now explicit.
             SemanticFieldType.SourceIdentifier or SemanticFieldType.Sku or SemanticFieldType.Gtin or
@@ -96,6 +103,22 @@ public static class FieldNormalizer
             _ => throw new ArgumentOutOfRangeException(
                 nameof(type), type, $"FieldNormalizer.Normalize has no case for {type}.")
         };
+    }
+
+    /// <summary>
+    /// Keeps only letters and digits and upper-cases them: the canonical form of a registration
+    /// number, where separators and case are formatting, not identity. Runs after
+    /// <see cref="ToCanonicalForm"/>, so combining marks are already folded.
+    /// </summary>
+    private static string StripToAlphanumericUpper(string value)
+    {
+        var kept = new char[value.Length];
+        var length = 0;
+        foreach (var c in value)
+            if (char.IsLetterOrDigit(c))
+                kept[length++] = char.ToUpperInvariant(c);
+
+        return new string(kept, 0, length);
     }
 
     /// <summary>

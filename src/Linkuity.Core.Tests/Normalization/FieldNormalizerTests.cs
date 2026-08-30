@@ -92,6 +92,15 @@ public class FieldNormalizerTests
         => Assert.Equal("crm-1", FieldNormalizer.Normalize("crm-1", SemanticFieldType.SourceIdentifier));
 
     [Theory]
+    [InlineData("SC-12 3456", "SC123456")]   // separators (hyphen + space) stripped, folded upper
+    [InlineData("it998877", "IT998877")]      // already separator-free, folded upper
+    [InlineData("12.345.678", "12345678")]    // dots stripped
+    [InlineData("  sc123456  ", "SC123456")]  // surrounding whitespace gone too
+    [InlineData("GB123/4567", "GB1234567")]   // slash stripped
+    public void Normalize_RegistrationNumber_StripsSeparatorsAndUpperCases(string input, string expected)
+        => Assert.Equal(expected, FieldNormalizer.Normalize(input, SemanticFieldType.RegistrationNumber));
+
+    [Theory]
     [InlineData("  London  ", "LONDON", SemanticFieldType.City)]
     [InlineData("  gb-lnd  ", "GB-LND", SemanticFieldType.Region)]
     [InlineData("  gb  ", "GB", SemanticFieldType.Country)]

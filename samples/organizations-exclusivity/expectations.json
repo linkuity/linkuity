@@ -1,0 +1,65 @@
+{
+  "goldenRecordCount": 7,
+  "neo4jExports": {
+    "nonEmpty": ["phones.csv", "has-phone.csv"]
+  },
+  "clusters": [
+    {
+      "name": "northwind_stays_separate_because_registration_is_exclusive",
+      "members": ["crm-001"],
+      "expectedFields": {
+        "organization_name": "Northwind Trading Ltd",
+        "phone": "+442079460100",
+        "registration_number": "09876543"
+      }
+    },
+    {
+      "name": "southgate_stays_separate_despite_shared_reception_phone",
+      "members": ["crm-002"],
+      "expectedFields": {
+        "organization_name": "Southgate Logistics Ltd",
+        "phone": "+442079460100",
+        "registration_number": "07654321"
+      }
+    },
+    {
+      "name": "acme_merges_on_agreeing_registration_despite_name_noise_and_shared_phone",
+      "members": ["crm-010", "mkt-011"],
+      "expectedFields": {
+        "organization_name": "Acme Widgets Ltd",
+        "domain_name": "acmewidgets.com",
+        "registration_number": "04567890"
+      }
+    },
+    {
+      "name": "globex_clean_merge_everything_agrees",
+      "members": ["crm-020", "mkt-021"],
+      "expectedFields": {
+        "organization_name": "Globex Corporation",
+        "registration_number": "03344556"
+      }
+    },
+    {
+      "name": "initech_merges_because_registration_formats_normalize_equal",
+      "members": ["crm-030", "mkt-031"],
+      "expectedFields": {
+        "organization_name": "Initech LLC",
+        "registration_number": "SC456789"
+      }
+    },
+    {
+      "name": "umbrella_singleton_crm",
+      "members": ["crm-040"],
+      "expectedFields": {
+        "registration_number": "02233445"
+      }
+    },
+    {
+      "name": "vandelay_singleton_marketing",
+      "members": ["mkt-041"],
+      "expectedFields": {
+        "registration_number": "01122334"
+      }
+    }
+  ]
+}

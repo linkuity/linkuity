@@ -1,0 +1,11 @@
+id,source,organization_name,domain_name,phone,registration_number,address_line,postal_code
+crm-001,CRM,Northwind Trading Ltd,northwindtrading.co.uk,+44 20 7946 0100,09876543,Kemp House 152-160 City Road,EC1V 2NX
+crm-002,CRM,Southgate Logistics Ltd,southgate-logistics.co.uk,+44 20 7946 0100,07654321,Kemp House 152-160 City Road,EC1V 2NX
+crm-010,CRM,Acme Widgets Ltd,acmewidgets.com,+44 20 7946 0200,04567890,1 Acme Way,M1 4AB
+mkt-011,Marketing,Acme Widgets Limited,acmewidgets.com,+44 20 7946 0100,04567890,1 Acme Way,M1 4AB
+crm-020,CRM,Globex Corporation,globex.com,+44 20 7946 0300,03344556,5 Globex Plaza,EC2R 6AB
+mkt-021,Marketing,Globex Corporation,globex.com,+44 20 7946 0300,03344556,5 Globex Plaza,EC2R 6AB
+crm-030,CRM,Initech LLC,initech.co.uk,+44 20 7946 0400,SC-45 6789,12 Tech Park,EH2 2BY
+mkt-031,Marketing,Initech LLC,initech.co.uk,+44 20 7946 0401,sc456789,12 Tech Park,EH2 2BY
+crm-040,CRM,Umbrella Corporation,umbrella-corp.com,+44 20 7946 0500,02233445,8 Raccoon Street,L1 8JQ
+mkt-041,Marketing,Vandelay Industries,vandelay.com,+44 20 7946 0600,01122334,3 Latex Avenue,LS1 4DY

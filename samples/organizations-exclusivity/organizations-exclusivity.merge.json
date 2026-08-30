@@ -1,0 +1,10 @@
+{
+  "mergeFields": [
+    { "fieldName": "organization_name",   "sourcePriority": ["CRM", "Marketing"] },
+    { "fieldName": "domain_name",         "sourcePriority": ["CRM", "Marketing"] },
+    { "fieldName": "phone",               "sourcePriority": ["CRM", "Marketing"] },
+    { "fieldName": "registration_number", "sourcePriority": ["CRM", "Marketing"] },
+    { "fieldName": "address_line",        "sourcePriority": ["CRM", "Marketing"] },
+    { "fieldName": "postal_code",         "sourcePriority": ["CRM", "Marketing"] }
+  ]
+}
