@@ -1,5 +1,5 @@
 # Recording image for VHS demo GIFs, used on Windows hosts where native VHS/ttyd hangs.
-# See ./README.md for usage and knowledge/constraints/recording-demo-gifs for when you need it.
+# See ./README.md for usage and for when you need it.
 #
 # The base carries vhs + ttyd + ffmpeg + a headless chromium + libicu (Debian). We add the
 # .NET SDK (the tapes drive `dotnet run`) and a REAL standalone pwsh — the `dotnet tool`

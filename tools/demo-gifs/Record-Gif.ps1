@@ -8,7 +8,7 @@
     first so the `dotnet run` inside the tape finishes within the tape's Sleep window, then
     extracts the GIF's LAST FRAME and opens it — a bad shell inside the container passes every
     other check but records only an empty prompt, and the last frame is the only place that
-    shows. See ./README.md and knowledge/constraints/recording-demo-gifs.
+    shows. See ./README.md.
 
 .PARAMETER TapePath
     Path to the .tape file, relative to the repo root or absolute.
